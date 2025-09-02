@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Vibe Meme Generator — Fixed</title>
+<style>
+ :root {
+  --bg: #0f0f10;
+  --panel: #151517;
+  --accent: #e11d48;
+  --accent-glow: #ff4f87;
+  --muted: #9aa0a6;
+  color-scheme: dark;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Roboto, "Helvetica Neue", Arial;
+  background: radial-gradient(circle at 15% 20%, #101014, #050506 70%);
+  color: #f0f4f8;
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.app {
+  width: 100%;
+  max-width: 1100px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  height: 90vh;
+}
+
+.header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ff6b6b, #ffd166);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #111;
+  font-size: 20px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.controls {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+  min-height: 0;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+label {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+input[type="text"],
+input[type="file"],
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #1b1b1f;
+  color: #fff;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.canvas-wrap {
+  background: #0a0a0b;
+  padding: 14px;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 360px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.6);
+}
+
+canvas {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  background: #000;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+button {
+  background: linear-gradient(90deg, var(--accent), var(--accent-glow));
+  border: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+  font-size: 14px;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+button.ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.right {
+  background: rgba(255, 255, 255, 0.02);
+  padding: 14px;
+  border-radius: 10px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.sample-list {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sample {
+  width: 76px;
+  height: 52px;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: 0.2s;
+}
+
+.sample:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+.sample img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sample.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+
+
+
+.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.help {
+  background: #0f0f11;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@media (max-width: 900px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+  .right {
+    order: 2;
+  }
+}
+
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Vibe Meme Generator">
+  <div class="header">
+    <div class="logo">V</div>
+    <div>
+      <h1>Vibe Meme Generator</h1>
+      <div class="small">Client-side meme maker. Upload/select image, add text, export PNG/SVG.</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="left">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="memeCanvas" width="800" height="800" role="img" aria-label="Meme preview"></canvas>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+        <label class="small" style="margin-right:6px;">Upload image</label>
+        <input id="imageInput" type="file" accept="image/*" />
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input id="topText" type="text" placeholder="TOP TEXT (press Enter to apply)" value="THE REQUIREMENTS OF AN IT INTERVIEW" />
+        <input id="bottomText" type="text" placeholder="BOTTOM TEXT" value="VS - ACTUAL WORK IN OFFICE" />
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+        <label class="small">Font size</label>
+        <input id="fontSize" type="range" min="20" max="120" value="48" />
+        <label class="small" style="margin-left:6px;">Stroke</label>
+        <input id="strokeSize" type="range" min="0" max="8" value="3" />
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+        <label class="small">Font</label>
+        <select id="fontFamily">
+          <option value="Impact, sans-serif">Impact</option>
+          <option value="Arial, sans-serif">Arial</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="Verdana, Geneva, sans-serif">Verdana</option>
+        </select>
+
+        <label class="small">Align</label>
+        <select id="align">
+          <option value="center">Center</option>
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+        </select>
+
+        <label class="small">Text Color</label>
+        <input id="fillColor" type="color" value="#ffffff" />
+      </div>
+
+      <div class="buttons">
+        <button id="exportBtn">Export PNG</button>
+        <button id="randomBtn" class="ghost">Random Meme</button>
+        <button id="downloadBtn" class="ghost">Download SVG</button>
+      </div>
+
+    </div>
+
+    <div class="right">
+      <div class="help">
+        <div style="font-weight:700; margin-bottom:6px;">Samples</div>
+        <div class="sample-list" id="samples"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div style="font-weight:700; margin-bottom:6px;">Settings</div>
+        <div class="column">
+          <label>Canvas size</label>
+          <select id="canvasSize">
+            <option value="800">800 × 800</option>
+            <option value="1000">1000 × 1000</option>
+            <option value="1200">1200 × 1200</option>
+            <option value="720">720 × 1280 (phone)</option>
+          </select>
+
+          <label>Padding (px)</label>
+          <input id="padding" type="number" value="12" min="0" max="120" />
+
+          <label>Text transform</label>
+          <select id="textTransform">
+            <option value="uppercase">UPPERCASE</option>
+            <option value="none">Normal</option>
+            <option value="capitalize">Capitalize</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div style="font-weight:700; margin-bottom:6px;">Quick tips</div>
+        <ul style="margin:0 0 0 18px; color:var(--muted);">
+          <li>Upload an image or click a sample.</li>
+          <li>Adjust font size and stroke for readability.</li>
+          <li>Export as PNG to save/share.</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('memeCanvas');
+  const ctx = canvas.getContext('2d');
+  const imgInput = document.getElementById('imageInput');
+  const topInput = document.getElementById('topText');
+  const bottomInput = document.getElementById('bottomText');
+  const fontSizeEl = document.getElementById('fontSize');
+  const strokeSizeEl = document.getElementById('strokeSize');
+  const fontFamilyEl = document.getElementById('fontFamily');
+  const fillColorEl = document.getElementById('fillColor');
+  const alignEl = document.getElementById('align');
+  const exportBtn = document.getElementById('exportBtn');
+  const randomBtn = document.getElementById('randomBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const canvasSizeEl = document.getElementById('canvasSize');
+  const paddingEl = document.getElementById('padding');
+  const textTransformEl = document.getElementById('textTransform');
+  const samplesEl = document.getElementById('samples');
+
+  // Built-in tiny sample images (data URIs)
+  const samples = [
+    {name: 'Distracted', src: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="112"><rect width="100%" height="100%" fill="#ffcc66"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="20" font-family="Impact,Arial">DISTRACTED</text></svg>')},
+    {name: 'Dog', src: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="112"><rect width="100%" height="100%" fill="#a0e7a0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="20" font-family="Impact,Arial">DOGO</text></svg>')},
+    {name: 'Office', src: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="112"><rect width="100%" height="100%" fill="#d0d0ff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="16" font-family="Impact,Arial">MEETING</text></svg>')},
+  ];
+
+  // inject samples
+  samples.forEach((s) => {
+    const div = document.createElement('div');
+    div.className = 'sample';
+    div.title = s.name;
+    const img = document.createElement('img');
+    img.src = s.src;
+    div.appendChild(img);
+    div.addEventListener('click', ()=> {
+      document.querySelectorAll('.sample').forEach(el=>el.classList.remove('selected'));
+      div.classList.add('selected');
+      loadImageFromSrc(s.src);
+    });
+    samplesEl.appendChild(div);
+  });
+
+  let currentImage = null;
+
+  function setCanvasSize(size){
+    if(size == '720'){
+      canvas.width = 720; canvas.height = 1280;
+    } else {
+      canvas.width = Number(size);
+      canvas.height = Number(size);
+    }
+    draw();
+  }
+
+  canvasSizeEl.addEventListener('change', ()=> setCanvasSize(canvasSizeEl.value));
+  setCanvasSize(canvasSizeEl.value);
+
+  imgInput.addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    loadImageFromSrc(url, ()=> URL.revokeObjectURL(url));
+  });
+
+  clearBtn.addEventListener('click', ()=>{
+    currentImage = null;
+    document.querySelectorAll('.sample').forEach(el=>el.classList.remove('selected'));
+    draw();
+  });
+
+  function loadImageFromSrc(src, cb){
+    const img = new Image();
+    try { img.crossOrigin = 'anonymous'; } catch(e) {}
+    img.onload = ()=>{ currentImage = img; draw(); if(cb) cb(); };
+    img.onerror = ()=>{ alert('Failed to load image. If you loaded a remote image, CORS may block it.'); if(cb) cb(); };
+    img.src = src;
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#0b0b0c';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    const pad = Number(paddingEl.value) || 12;
+
+    if(currentImage){
+      const cw = canvas.width - pad*2;
+      const ch = canvas.height - pad*2;
+      const iw = currentImage.width;
+      const ih = currentImage.height;
+      const scale = Math.max(cw/iw, ch/ih);
+      const dw = iw*scale;
+      const dh = ih*scale;
+      const dx = (canvas.width - dw)/2;
+      const dy = (canvas.height - dh)/2;
+      ctx.drawImage(currentImage, dx, dy, dw, dh);
+    } else {
+      const g = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+      g.addColorStop(0,'#151515'); g.addColorStop(1,'#0b0b0c');
+      ctx.fillStyle = g;
+      ctx.fillRect(pad,pad, canvas.width-2*pad, canvas.height-2*pad);
+      ctx.globalAlpha = 0.06;
+      for(let i=0;i<24;i++){
+        ctx.fillRect((i*37)%canvas.width, (i*73)%canvas.height, 80,80);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const fontSize = Number(fontSizeEl.value) || 48;
+    const strokeSize = Number(strokeSizeEl.value) || 3;
+    const fontFamily = fontFamilyEl.value;
+    const fillColor = fillColorEl.value;
+    const align = alignEl.value;
+    const transform = textTransformEl.value;
+
+    ctx.textAlign = align;
+    ctx.fillStyle = fillColor;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = strokeSize;
+
+    const topText = transform === 'uppercase' ? topInput.value.toUpperCase() : (transform === 'capitalize' ? capitalize(topInput.value) : topInput.value);
+    const bottomText = transform === 'uppercase' ? bottomInput.value.toUpperCase() : (transform === 'capitalize' ? capitalize(bottomInput.value) : bottomInput.value);
+
+    ctx.font = `bold ${fontSize}px ${fontFamily}`;
+
+    const areaX = align === 'center' ? canvas.width/2 : (align === 'left' ? pad+10 : canvas.width-pad-10);
+    drawMultilineText(topText, areaX, pad + 10 + fontSize/2, canvas.width - pad*2, fontSize, align, true);
+    drawMultilineText(bottomText, areaX, canvas.height - pad - 10, canvas.width - pad*2, fontSize, align, false);
+  }
+
+  function drawMultilineText(text, x, startY, maxWidth, lineHeight, align, isTop){
+    if(!text) return;
+    const words = (''+text).split(' ');
+    const lines = [];
+    let line = '';
+    for(let n=0;n<words.length;n++){
+      const testLine = line ? line + ' ' + words[n] : words[n];
+      const metrics = ctx.measureText(testLine);
+      if(metrics.width > maxWidth && line){
+        lines.push(line);
+        line = words[n];
+      } else {
+        line = testLine;
+      }
+    }
+    if(line) lines.push(line);
+
+    if(isTop){
+      for(let i=0;i<lines.length;i++){
+        const y = startY + i* (lineHeight + 6);
+        ctx.strokeText(lines[i], x, y);
+        ctx.fillText(lines[i], x, y);
+      }
+    } else {
+      for(let i=0;i<lines.length;i++){
+        const y = startY - (lines.length -1 - i) * (lineHeight + 6);
+        ctx.strokeText(lines[i], x, y);
+        ctx.fillText(lines[i], x, y);
+      }
+    }
+  }
+
+  function capitalize(s){
+    return (s||'').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  [topInput, bottomInput, fontSizeEl, strokeSizeEl, fontFamilyEl, fillColorEl, alignEl, paddingEl, textTransformEl].forEach(el=>{
+    el.addEventListener('input', draw);
+    el.addEventListener('change', draw);
+  });
+
+  [topInput, bottomInput].forEach(inp => inp.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); draw(); } }));
+
+  exportBtn.addEventListener('click', ()=>{
+    try {
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vibe-meme.png';
+      a.click();
+    } catch(e){
+      alert('Unable to export PNG — the canvas may be tainted by cross-origin image data.');
+    }
+  });
+
+  downloadBtn.addEventListener('click', ()=>{
+    const svg = canvasToSVG();
+    const blob = new Blob([svg], {type:'image/svg+xml'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'vibe-meme.svg';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+  });
+
+  const funTop = ['WHEN JAVASCRIPT WORKS ON FIRST TRY','ME: I WILL BE PRODUCTIVE TODAY','DEBUGGING AT 3AM'];
+  const funBottom = ['BUT IT WAS JUST A CACHE REFRESH','REALITY: 2% DONE, 98% COFFEE','CONSOLE.LOG SAVED ME'];
+  randomBtn.addEventListener('click', ()=>{
+    topInput.value = funTop[Math.floor(Math.random()*funTop.length)];
+    bottomInput.value = funBottom[Math.floor(Math.random()*funBottom.length)];
+    fontSizeEl.value = [36,48,56,64][Math.floor(Math.random()*4)];
+    strokeSizeEl.value = [2,3,4][Math.floor(Math.random()*3)];
+    draw();
+  });
+
+  draw();
+
+  function canvasToSVG(){
+    const pad = Number(paddingEl.value) || 12;
+    const w = canvas.width, h = canvas.height;
+    let imageTag = '';
+    if(currentImage){
+      try {
+        const tmp = document.createElement('canvas');
+        tmp.width = canvas.width;
+        tmp.height = canvas.height;
+        const tctx = tmp.getContext('2d');
+
+        const cw = tmp.width - pad*2;
+        const ch = tmp.height - pad*2;
+        const iw = currentImage.width;
+        const ih = currentImage.height;
+        const scale = Math.max(cw/iw, ch/ih);
+        const dw = iw*scale;
+        const dh = ih*scale;
+        const dx = (tmp.width - dw)/2;
+        const dy = (tmp.height - dh)/2;
+        tctx.drawImage(currentImage, dx, dy, dw, dh);
+
+        const data = tmp.toDataURL('image/png');
+        imageTag = `<image href="${data}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" />`;
+      } catch(e){
+        imageTag = `<rect x="${pad}" y="${pad}" width="${w-2*pad}" height="${h-2*pad}" fill="#111" />`;
+      }
+    } else {
+      imageTag = `<rect x="${pad}" y="${pad}" width="${w-2*pad}" height="${h-2*pad}" fill="#111" />`;
+    }
+
+    const topText = transformText(topInput.value || '');
+    const bottomText = transformText(bottomInput.value || '');
+    const fontSize = Number(fontSizeEl.value) || 48;
+    const font = (fontFamilyEl.value || 'Impact, sans-serif').replace(/"/g, "'");
+    const fill = fillColorEl.value || '#ffffff';
+    const stroke = '#000';
+    const strokeW = Number(strokeSizeEl.value)||3;
+
+    const escapedTop = escapeXml(topText);
+    const escapedBottom = escapeXml(bottomText);
+
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+  <defs>
+    <style>
+      .t{font-family:${font}; font-weight:700; font-size:${fontSize}px; fill:${fill}; stroke:${stroke}; stroke-width:${strokeW}; paint-order:stroke;}
+    </style>
+  </defs>
+  ${imageTag}
+  <text x="${w/2}" y="${fontSize+20}" text-anchor="middle" class="t">${escapedTop}</text>
+  <text x="${w/2}" y="${h-20}" text-anchor="middle" class="t">${escapedBottom}</text>
+</svg>`;
+    return svg;
+  }
+
+  function escapeXml(unsafe){
+    if(!unsafe) return '';
+    const map = {'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'};
+    return String(unsafe).replace(/[<>&'"]/g, function(c){ return map[c]; });
+  }
+  function transformText(s){
+    const t = textTransformEl.value;
+    if(t === 'uppercase') return (s||'').toUpperCase();
+    if(t === 'capitalize') return (s||'').replace(/\b\w/g, c=>c.toUpperCase());
+    return s || '';
+  }
+
+})();
+</script>
+</body>
+</html>
